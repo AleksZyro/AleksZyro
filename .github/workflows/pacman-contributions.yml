@@ -65,4 +65,3 @@ jobs:
           keep_files: false
           force_orphan: true
           commit_message: "chore: update pacman contribution animation"
-
