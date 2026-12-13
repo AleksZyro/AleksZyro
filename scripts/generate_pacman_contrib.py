@@ -144,11 +144,18 @@ def render_svg(login: str, calendar: dict[str, Any], out_path: pathlib.Path) -> 
     palette = ["#17243d", "#264c7d", "#3177b8", "#59a7e8", "#8fd1ff"]
 
     cells: list[dict[str, Any]] = []
+    month_labels: list[tuple[int, str]] = []
+    previous_month = None
     active_cells: list[dict[str, Any]] = []
     max_count = 0
 
     for wi, week in enumerate(weeks):
         days = week.get("contributionDays", [])
+        if days:
+            month_date = dt.date.fromisoformat(str(days[0].get("date", "")))
+            if month_date.month != previous_month:
+                month_labels.append((wi, month_date.strftime("%b")))
+                previous_month = month_date.month
         for di, day in enumerate(days):
             count = int(day.get("contributionCount", 0))
             max_count = max(max_count, count)
@@ -217,7 +224,8 @@ def render_svg(login: str, calendar: dict[str, Any], out_path: pathlib.Path) -> 
 
     route_duration = max(32.0, len(targets) * 0.52)
     ghost_delay_seconds = 0.65
-    cycle = route_duration
+    # Both characters share the same cycle so they stay in sync while moving 10% faster.
+    cycle = route_duration / 1.1
     pacman_end_key = 1.0
     ghost_wait = ghost_delay_seconds / cycle
     ghost_end_point = max(0.0, 1.0 - ghost_wait)
@@ -356,6 +364,8 @@ def render_svg(login: str, calendar: dict[str, Any], out_path: pathlib.Path) -> 
     popup_pieces = []
     pieces.append(
         f"""<svg xmlns="http://www.w3.org/2000/svg" width="{display_width}" height="{display_height}" viewBox="0 0 {width} {height}" fill="none" role="img" aria-label="{title}">
+  <title>{title}</title>
+  <desc>Animated contribution calendar for the past year. Pac-Man follows the active days and collects their contribution counts.</desc>
   <defs>
     <linearGradient id="shell" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#07111f" />
@@ -363,6 +373,7 @@ def render_svg(login: str, calendar: dict[str, Any], out_path: pathlib.Path) -> 
     </linearGradient>
     <style>
       .t-sub {{ font: 700 13px 'Segoe UI', 'Trebuchet MS', sans-serif; fill: #a8c4ec; }}
+      .t-month {{ font: 600 10px 'Segoe UI', 'Trebuchet MS', sans-serif; fill: #7893ba; }}
       .t-counter {{ font: 800 13px 'Consolas', 'Courier New', monospace; fill: #dce9ff; text-anchor: middle; }}
       .grid-cell {{ rx: 2; ry: 2; }}
       .grid-bg {{ fill: #1a2743; }}
@@ -385,7 +396,7 @@ def render_svg(login: str, calendar: dict[str, Any], out_path: pathlib.Path) -> 
     )
 
     pieces.append(
-        f'  <text x="{counter_label_x}" y="{counter_text_y}" class="t-sub">Commit amount</text>\n'
+        f'  <text x="{counter_label_x}" y="{counter_text_y}" class="t-sub">Contributions</text>\n'
     )
     pieces.append(
         f'  <text x="{counter_suffix_x}" y="{counter_text_y}" class="t-sub">/{counter_total}</text>\n'
@@ -450,6 +461,10 @@ def render_svg(login: str, calendar: dict[str, Any], out_path: pathlib.Path) -> 
   </text>
 """
         )
+
+    for week_index, month_name in month_labels:
+        month_x = grid_x + week_index * (cell + gap)
+        pieces.append(f'  <text x="{month_x}" y="{grid_y - 6}" class="t-month">{month_name}</text>\n')
 
     for c in cells:
         pieces.append(
@@ -588,3 +603,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

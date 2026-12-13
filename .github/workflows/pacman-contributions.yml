@@ -3,7 +3,7 @@ name: Pac-Man Contributions
 on:
   workflow_dispatch:
   schedule:
-    - cron: "15 * * * *"
+    - cron: "15 */8 * * *"
   push:
     branches:
       - main
@@ -65,3 +65,4 @@ jobs:
           keep_files: false
           force_orphan: true
           commit_message: "chore: update pacman contribution animation"
+
